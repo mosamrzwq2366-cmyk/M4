@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة نتائج الطلاب | معهد فني صناعي</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        /* أنماط أساسية موحدة */
+        :root {
+            --primary-color: #1a252f;
+            --secondary-color: #2c3e50;
+            --accent-color: #3499db;
+            --success-color: #2ecc71;
+            --danger-color: #e74c3c;
+            --bg-color: #f5f6fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            text-align: right;
+        }
+
+        .portal-container {
+            background-color: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            width: 90%;
+            max-width: 500px;
+            border-top: 5px solid var(--accent-color);
+        }
+
+        .portal-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .portal-header h1 {
+            color: var(--primary-color);
+            font-size: 1.8rem;
+            margin: 0;
+        }
+
+        .portal-header p {
+            color: #777;
+            margin-top: 5px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--secondary-color);
+        }
+
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #dfe6e9;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        button.btn-search {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            background-color: var(--accent-color);
+            color: white;
+            transition: background-color 0.3s;
+        }
+
+        button.btn-search:hover {
+            background-color: #297fb8;
+        }
+
+        #message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            display: none;
+            text-align: center;
+        }
+
+        .msg-success {
+            background-color: #e8f9e8;
+            color: var(--success-color);
+        }
+
+        .msg-error {
+            background-color: #fceceb;
+            color: var(--danger-color);
+        }
+        
+        /* ------------------------------------------------ */
+        /* --- Modal and Result Styling (منقول من ملف الإدارة) --- */
+        /* ------------------------------------------------ */
+        .modal { 
+            display: none; 
+            position: fixed; 
+            z-index: 1000; 
+            left: 0; top: 0; 
+            width: 100%; height: 100%; 
+            overflow-y: auto; 
+            background-color: rgba(0,0,0,0.8); 
+            align-items: center; 
+            justify-content: center; 
+            padding: 20px;
+        }
+        #resultModalContent {
+             max-width: 650px; 
+             padding: 0; 
+             border-radius: 15px; 
+             overflow: hidden;
+             background-color: white; 
+             box-shadow: 0 10px 30px rgba(0,0,0,0.5); 
+        }
+        #resultModalHeader {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        #resultModalHeader h3 { margin: 0; font-size: 1.3rem; }
+        #resultModalBody {
+            padding: 25px 35px;
+            background-color: white;
+            text-align: right;
+        }
+        .result-info-box {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+            margin-bottom: 20px;
+        }
+        .result-student-details {
+             display: flex; 
+             align-items: center; 
+             justify-content: space-between; 
+             border-bottom: 2px solid var(--accent-color); 
+             padding-bottom: 10px; 
+             margin-bottom: 15px;
+        }
+        .student-photo-info {
+            display: flex; 
+            align-items: center;
+        }
+        .result-subject-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+        .result-subject-table th, .result-subject-table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+        .result-subject-table th {
+            background-color: #f0f0f0;
+            color: var(--secondary-color);
+        }
+        .result-footer {
+            margin-top: 25px;
+            padding: 15px 35px;
+            background-color: #f0f0f0;
+            text-align: center;
+            border-top: 1px solid #ddd;
+            display: flex;
+            justify-content: space-around;
+        }
+        .badge { display: inline-block; padding: 5px 10px; border-radius: 12px; color: white; font-size: 0.85rem; }
+        .grade-ممتاز { background-color: #27ae60; }
+        .grade-جيدجداً { background-color: #3498db; }
+        .grade-جيد { background-color: #f39c12; }
+        .grade-مقبول { background-color: #7f8c8d; }
+        .grade-راسب, .grade-لميرصد { background-color: #c0392b; }
+
+    </style>
+</head>
+<body>
+
+    <div class="portal-container">
+        <div class="portal-header">
+            <h1><i class="fas fa-search"></i> نظام الاستعلام عن نتائج الطلاب</h1>
+            <p>الرجاء إدخال بياناتك للاستعلام عن النتيجة النهائية للعام الدراسي.</p>
+        </div>
+
+        <form id="searchForm" onsubmit="searchResult(event)">
+            <div class="form-group">
+                <label for="seatNumber"><i class="fas fa-ticket-alt"></i> رقم الجلوس:</label>
+                <input type="number" id="seatNumber" required placeholder="أدخل رقم الجلوس الخاص بك" autocomplete="off">
+            </div>
+            
+            <div class="form-group">
+                <label for="nationalId"><i class="fas fa-id-card"></i> الرقم القومي (14 رقم):</label>
+                <input type="number" id="nationalId" required placeholder="أدخل الرقم القومي كاملاً (14 رقم)" autocomplete="off">
+            </div>
+
+            <button type="submit" class="btn-search" id="searchButton"><i class="fas fa-sign-in-alt"></i> عرض النتيجة</button>
+        </form>
+
+        <div id="message" style="display: none;"></div>
+    </div>
+    
+    <div id="resultModal" class="modal">
+        <div id="resultModalContent">
+        </div>
+    </div>
+
+
+    <script>
+        // --- Constants and Initialization (Must match the main admin file) ---
+        const MAX_SUBJECTS = 5;
+        const MAX_TOTAL_SCORE = MAX_SUBJECTS * 100;
+        const SUBJECT_NAMES = ["مادة 1", "مادة 2", "مادة 3", "مادة 4", "مادة 5"]; 
+        const SUBJECT_KEYS = ["sub1", "sub2", "sub3", "sub4", "sub5"];
+        const PASS_SCORE = 50;
+        const COLLEGE_NAME = "معهد فني صناعي"; 
+        
+        let students = [];
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStudentsData();
+            // لضمان أن الطالب يبدأ من خانة رقم الجلوس
+            document.getElementById('seatNumber').focus();
+        });
+
+        function loadStudentsData() {
+            // يتم تحميل البيانات من نفس مفتاح LocalStorage المستخدم في ملف الإدارة
+            const data = localStorage.getItem('institute_db_v13');
+            students = data ? JSON.parse(data) : [];
+        }
+        
+        // --- Utility Functions (Copied from main file to ensure consistency) ---
+        
+        function openModal(modalId) {
+            document.getElementById(modalId).style.display = 'flex';
+        }
+        
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        function calculateGrade(...scores) {
+            const total = scores.reduce((sum, current) => sum + (current || 0), 0);
+            
+            let result = { total: total, grade: 'لم يرصد', status: 'N/A' };
+            
+            if (scores.every(s => (s || 0) === 0)) {
+                 return result;
+            }
+            
+            if (scores.some(s => (s || 0) < PASS_SCORE)) {
+                result.grade = 'راسب';
+                result.status = 'Fail';
+                return result;
+            }
+            
+            const percentage = (total / MAX_TOTAL_SCORE) * 100;
+            
+            if (percentage >= 85) { result.grade = 'ممتاز'; result.status = 'Pass'; } 
+            else if (percentage >= 75) { result.grade = 'جيد جداً'; result.status = 'Pass'; } 
+            else if (percentage >= 65) { result.grade = 'جيد'; result.status = 'Pass'; } 
+            else if (percentage >= 50) { result.grade = 'مقبول'; result.status = 'Pass'; } 
+            else { 
+                result.grade = 'راسب'; 
+                result.status = 'Fail'; 
+            }
+            
+            return result;
+        }
+        
+        function getStudentStatus(student) {
+             const g = student.grades;
+             return calculateGrade(g.sub1, g.sub2, g.sub3, g.sub4, g.sub5);
+        }
+        
+        // --- Core Search Logic ---
+
+        function showMessage(type, text) {
+            const msgElement = document.getElementById('message');
+            msgElement.innerText = text;
+            msgElement.className = `msg-${type}`;
+            msgElement.style.display = 'block';
+        }
+
+        function searchResult(e) {
+            e.preventDefault();
+            showMessage('success', 'جاري البحث...');
+            
+            const seatNumber = document.getElementById('seatNumber').value.trim();
+            const nationalId = document.getElementById('nationalId').value.trim();
+            
+            if (!seatNumber || !nationalId) {
+                showMessage('error', 'الرجاء إدخال رقم الجلوس والرقم القومي.');
+                return;
+            }
+
+            if (nationalId.length !== 14) {
+                 showMessage('error', 'الرقم القومي غير صحيح. يجب أن يتكون من 14 رقمًا.');
+                 return;
+            }
+
+            // 1. البحث عن الطالب
+            const student = students.find(s => 
+                s.seat === seatNumber && s.nid === nationalId
+            );
+
+            if (!student) {
+                showMessage('error', '❌ خطأ في البيانات. لم يتم العثور على نتيجة مطابقة لـ رقم الجلوس والرقم القومي المدخلين.');
+                return;
+            }
+            
+            // 2. التحقق من رصد الدرجات
+            if (student.grades.total === 0 && student.grades.grade === 'لم يرصد') {
+                 showMessage('error', '⚠️ لم يتم رصد درجات الطالب بعد. يرجى مراجعة إدارة الكنترول.');
+                 return;
+            }
+
+            // 3. عرض النتيجة
+            showMessage('success', `✅ تم العثور على النتيجة للطالب: ${student.name}.`);
+            
+            // تأخير بسيط لإظهار رسالة النجاح ثم عرض النتيجة
+            setTimeout(() => {
+                displayResultModal(student);
+                document.getElementById('message').style.display = 'none'; // إخفاء رسالة النجاح بعد عرض النتيجة
+            }, 500);
+        }
+        
+        // --- Result Display Function (Copied and adapted from main file) ---
+        
+        function displayResultModal(s) {
+            
+            const grades = s.grades;
+            const status = getStudentStatus(s);
+            const percentage = MAX_TOTAL_SCORE > 0 ? ((grades.total / MAX_TOTAL_SCORE) * 100) : 0;
+            
+            const gradeClass = `grade-${status.grade.replace(/\s/g, '').toLowerCase().replace('جداً', 'جداً')}`;
+            const statusColor = status.status === 'Pass' ? 'var(--success-color)' : (status.status === 'Fail' ? 'var(--danger-color)' : 'var(--accent-color)');
+
+            const photoHtml = s.photo 
+                ? `<img src="${s.photo}" alt="صورة الطالب" style="width: 80px; height: 80px; object-fit: cover; border-radius: 50%; margin-left: 15px; border: 3px solid ${statusColor};">`
+                : `<div style="width: 80px; height: 80px; border: 2px dashed #ccc; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-left: 15px;"><i class="fas fa-user" style="font-size: 30px; color: #ccc;"></i></div>`;
+            
+            
+            let subjectsTable = `<table class="result-subject-table">
+                                 <thead><tr><th>المادة</th><th>الدرجة المحققة</th><th>الدرجة الكلية (100)</th><th>حالة المادة</th></tr></thead>
+                                 <tbody>`;
+            
+            for (let i = 1; i <= MAX_SUBJECTS; i++) {
+                const subKey = `sub${i}`;
+                const score = grades[subKey];
+                const subjectStatus = score >= PASS_SCORE ? `<span style="color:var(--success-color);font-weight:bold;">ناجح</span>` : `<span style="color:var(--danger-color);font-weight:bold;">راسب</span>`;
+                subjectsTable += `<tr>
+                                    <td>${SUBJECT_NAMES[i - 1]}</td>
+                                    <td><span style="font-weight: bold;">${score}</span></td>
+                                    <td>100</td>
+                                    <td>${subjectStatus}</td>
+                                  </tr>`;
+            }
+            subjectsTable += `</tbody></table>`;
+
+
+            const resultContent = `
+                <div id="resultModalHeader">
+                    <h3 style="margin-bottom: 5px;"><i class="fas fa-university"></i> ${COLLEGE_NAME}</h3>
+                    <h4 style="margin: 5px 0 0 0; font-weight: normal; font-size: 1.1rem;">بيان درجات ونتيجة الطالب</h4>
+                </div>
+                
+                <div id="resultModalBody">
+                    <div class="result-student-details">
+                        <div class="student-photo-info">
+                            ${photoHtml}
+                            <div>
+                                <h4 style="margin: 0; color: var(--primary-color);">${s.name}</h4>
+                                <p style="margin: 3px 0; font-weight: 600;">رقم الجلوس: <span style="color: var(--danger-color);">${s.seat}</span></p>
+                            </div>
+                        </div>
+                        <div style="text-align: left;">
+                            <p>الشعبة: <span style="font-weight: bold;">${s.dept}</span></p>
+                            <p>الفرقة: <span style="font-weight: bold;">${s.year}</span></p>
+                            <p>الرقم القومي: ${s.nid || 'غير متوفر'}</p>
+                        </div>
+                    </div>
+
+                    <h4 style="color: var(--secondary-color); margin-top: 0;"><i class="fas fa-list-ol"></i> تفاصيل درجات المواد:</h4>
+                    ${subjectsTable}
+
+                    <div class="result-info-box" style="margin-top: 25px;">
+                        <h4 style="color: var(--accent-color); margin-top: 0; text-align: center;"><i class="fas fa-clipboard-check"></i> خلاصة النتيجة النهائية</h4>
+                        <table style="width: 100%; border: none; margin: 0; text-align: right;">
+                            <tr>
+                                <td style="border: none; font-weight: 600; width: 50%;">الإجمالي المحقق:</td>
+                                <td style="border: none; font-weight: bold; color: var(--primary-color); text-align: left;">${grades.total} من ${MAX_TOTAL_SCORE}</td>
+                            </tr>
+                            <tr>
+                                <td style="border: none; font-weight: 600;">النسبة المئوية:</td>
+                                <td style="border: none; font-weight: bold; color: var(--accent-color); text-align: left;">${percentage.toFixed(2)}%</td>
+                            </tr>
+                            <tr>
+                                <td style="border: none; font-weight: 600;">التقدير العام:</td>
+                                <td style="border: none; text-align: left;"><span class="badge ${gradeClass}" style="font-size: 1rem; padding: 7px 15px;">${status.grade}</span></td>
+                            </tr>
+                            <tr>
+                                <td style="border: none; font-weight: 600;">حالة النجاح:</td>
+                                <td style="border: none; font-weight: bold; color: ${statusColor}; text-align: left;">${status.status === 'Pass' ? 'ناجح' : (status.status === 'Fail' ? 'راسب/باقٍ للإعادة' : 'لم يرصد')}</td>
+                            </tr>
+                            <tr>
+                                <td style="border: none; font-weight: 600;">حالة المصروفات:</td>
+                                <td style="border: none; font-weight: bold; color: ${s.fees === 'مسدد' ? 'green' : 'red'}; text-align: left;">${s.fees}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                <div class="result-footer" style="justify-content: center; gap: 20px;">
+                     <button onclick="generatePDFResultPortal('${s.seat}', '${s.name}')" class="btn-search" style="background-color: var(--success-color); width: 200px;">
+                        <i class="fas fa-file-pdf"></i> حفظ النتيجة كـ PDF
+                    </button>
+                    <button onclick="closeModal('resultModal')" class="btn-search" style="background-color: var(--danger-color); width: 200px;"><i class="fas fa-times"></i> إغلاق البيان</button>
+                </div>
+            `;
+
+            document.getElementById('resultModalContent').innerHTML = resultContent;
+            openModal('resultModal'); 
+        }
+        
+        // --- PDF Generation for Portal (Adapted from main file) ---
+        
+        function generatePDFResultPortal(seatNumber, studentName) {
+            const content = document.getElementById('resultModalContent');
+            const pdfButton = document.querySelector('.result-footer button[onclick*="generatePDFResultPortal"]');
+            
+            if (pdfButton) {
+                pdfButton.disabled = true;
+                pdfButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري إنشاء الملف...';
+            }
+            
+            html2canvas(content, { 
+                scale: 2, 
+                useCORS: true, 
+                scrollX: -window.scrollX, 
+                scrollY: -window.scrollY,
+                windowWidth: document.documentElement.offsetWidth, 
+                windowHeight: document.documentElement.offsetHeight
+            }).then(canvas => {
+                
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const imgData = canvas.toDataURL('image/jpeg', 1.0);
+
+                const imgWidth = 210; 
+                const pageHeight = 297; 
+                const imgHeight = canvas.height * imgWidth / canvas.width;
+                
+                let heightLeft = imgHeight;
+                let position = 0;
+                
+                pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+
+                while (heightLeft >= 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                }
+                
+                const filename = `نتيجة_${studentName}_${seatNumber}.pdf`;
+                pdf.save(filename);
+                
+                 if (pdfButton) {
+                    pdfButton.disabled = false;
+                    pdfButton.innerHTML = '<i class="fas fa-file-pdf"></i> حفظ النتيجة كـ PDF';
+                }
+                
+            }).catch(error => {
+                console.error("PDF Generation Error:", error);
+                alert("❌ فشل في إنشاء ملف PDF. الرجاء المحاولة مرة أخرى.");
+                 if (pdfButton) {
+                    pdfButton.disabled = false;
+                    pdfButton.innerHTML = '<i class="fas fa-file-pdf"></i> حفظ النتيجة كـ PDF';
+                }
+            });
+        }
+
+    </script>
+</body>
+</html>
